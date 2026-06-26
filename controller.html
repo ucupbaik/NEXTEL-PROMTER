@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controller — NEXTEL MULTIMEDIA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#111113;--bg2:#1c1c20;--bg3:#26262c;--bg4:#32323a;
+  --border:#3a3a44;--border2:#52525e;
+  --text:#f0f0f5;--text2:#a0a0b0;--text3:#68687a;--text4:#44444e;
+  --accent:#4f7cff;--accent2:#7ba3ff;--accent-glow:rgba(79,124,255,.18);
+  --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--cyan:#22d3ee;
+  --aside:320px;--timers:520px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+/* ── scrollbar ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:5px;cursor:pointer;font-size:12px;font-family:inherit;padding:4px 10px;line-height:1;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--border2);color:var(--text)}
+.btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+.btn.sm{height:26px;padding:0 8px;font-size:11px}
+.btn.ico{width:30px;height:30px;padding:0}
+.btn.ico-sm{width:24px;height:24px;padding:0}
+.btn.dark{background:var(--bg2)}
+.btn.dark:hover{background:var(--bg3)}
+.btn.white{background:#fff;color:#111;border-color:#fff}
+.btn.white:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.accent:hover{background:#3b67e8}
+.btn.green-btn{color:var(--green)}
+.btn.green-btn:hover{background:var(--green);border-color:#16a34a;color:#fff}
+.btn.play{width:44px;height:32px;padding:0;color:var(--green);border-color:var(--border)}
+.btn.play:hover{background:var(--green);border-color:#16a34a;color:#fff}
+.btn.play.on{color:#fbbf24}
+.btn.play.on:hover{background:#d97706;border-color:#92400e;color:#fff}
+
+input,select,textarea{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:5px;font-family:inherit;font-size:12px;padding:6px 10px;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+select option{background:var(--bg3)}
+
+/* ── layout ── */
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #1e1e24;flex-shrink:0;height:50px}
+.logo-mark{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--text);letter-spacing:.02em}
+.logo-n{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:6px;display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0}
+.room-name-btn{background:none;border:none;color:var(--text2);font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;padding:2px 6px;border-bottom:1px dashed transparent;transition:all .15s}
+.room-name-btn:hover{color:var(--text);border-bottom-color:var(--text3)}
+.body-wrap{display:flex;flex:1;overflow:hidden}
+
+/* ── aside ── */
+.aside{width:var(--aside);flex-shrink:0;border-right:1px solid #1e1e24;display:flex;flex-direction:column;overflow:hidden}
+.col-timers{width:var(--timers);flex-shrink:0;border-right:1px solid #1e1e24;display:flex;flex-direction:column;overflow:hidden}
+.col-messages{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+.subhdr{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #1e1e24;flex-shrink:0;height:40px}
+.subhdr h2{font-size:13px;font-weight:600;color:var(--text)}
+.scroll{flex:1;overflow-y:auto;padding:10px}
+
+/* ── output preview ── */
+.preview-box{border:1px solid var(--border);border-radius:7px;overflow:hidden;height:168px;background:#0a0a0e;position:relative;cursor:pointer}
+.preview-inner{width:100%;height:100%;background:#1b1918;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.preview-timer{font-family:'IBM Plex Mono',monospace,sans-serif;font-size:48px;font-weight:700;color:#fff;letter-spacing:-2px;line-height:1;transition:color .3s}
+.preview-timer.red{color:var(--red)}
+.preview-label{font-size:10px;color:#62baf3;font-weight:600;letter-spacing:.06em}
+.preview-media{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;opacity:.85}
+.preview-overlay-timer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.progress-strip{position:absolute;bottom:0;left:0;right:0;height:5px;background:#1a2a1a}
+.progress-fill{height:100%;background:var(--green);transition:width .5s linear}
+.progress-fill.warn{background:var(--amber)}
+.progress-fill.danger{background:var(--red)}
+
+/* ── live row ── */
+.live-row{display:flex;align-items:center;gap:6px;margin:7px 0 5px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--text4);flex-shrink:0}
+.live-dot.on{background:var(--green);animation:lpulse 2s infinite}
+@keyframes lpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.live-time{font-family:monospace;font-size:13px;font-weight:300;color:var(--text2)}
+.on-air{font-size:9px;font-weight:700;letter-spacing:.1em;border:1px solid currentColor;border-radius:3px;padding:1px 5px;background:none;cursor:pointer;color:var(--text4);font-family:inherit}
+.on-air.lit{color:var(--red);animation:redpulse 1.2s infinite}
+@keyframes redpulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ── scrubber ── */
+.scrubber{position:relative;height:34px;border:1px solid var(--border2);border-radius:4px;background:var(--bg2);overflow:hidden;cursor:pointer;margin-bottom:6px}
+.sticks{position:absolute;inset:0;display:flex}
+.stick{flex:1;border-left:1px solid rgba(255,255,255,.07);font-size:9px;color:var(--text3);padding:3px 3px;pointer-events:none}
+.s-fill-bg{position:absolute;bottom:0;left:0;right:0;height:4px;background:#1a3a1a}
+.s-fill-amb{position:absolute;bottom:0;right:0;height:4px;width:10%;background:#78350f}
+.s-fill-red{position:absolute;bottom:0;right:0;height:4px;width:2.5%;background:#7f1d1d}
+.s-fill{position:absolute;bottom:0;left:0;height:4px;background:var(--green);transition:width .5s linear}
+.s-fill.warn{background:var(--amber)}
+.s-fill.danger{background:var(--red)}
+.s-head{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.6);pointer-events:none;transition:left .5s linear}
+
+/* ── master controls ── */
+.mctrl{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.bgrp{display:flex;border-radius:4px;overflow:hidden;flex:1;max-width:90px}
+.bgrp .btn{border-radius:0;border-right-width:0;flex:1}
+.bgrp .btn:first-child{border-radius:4px 0 0 4px;flex:none;width:24px;padding:0}
+.bgrp .btn:last-child{border-radius:0 4px 4px 0;border-right-width:1px}
+
+/* ── clock / timing ── */
+.clk-row{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;font-weight:300;color:var(--text3);border-top:1px solid #1e1e24;margin-top:5px}
+.divline{flex:1;height:1px;background:#1e1e24}
+.tz-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:10px;font-family:inherit;padding:2px 5px;border-radius:3px}
+.tz-btn:hover{background:var(--bg2);color:var(--text2)}
+.t-cells{display:flex}
+.t-cell{flex:1;text-align:center;padding:4px 0}
+.t-cell .lbl{font-size:9px;color:var(--text3);margin-bottom:2px}
+.t-cell .val{font-family:monospace;font-size:12px;font-weight:300}
+
+/* ── conn btn ── */
+.conn-btn{display:flex;align-items:center;gap:6px;width:100%;background:var(--bg2);border:1px solid var(--bg2);border-radius:5px;padding:7px 10px;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .15s}
+.conn-btn:hover{border-color:var(--border2)}
+
+/* ── timer card ── */
+.tcard{border-radius:6px;display:flex;margin-bottom:10px;background:#1e3a8a;position:relative;overflow:hidden;min-height:78px}
+.tcard.idle{background:var(--bg2)}
+.tcard-n{width:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#93c5fd;background:rgba(0,0,0,.18)}
+.tcard.idle .tcard-n{color:var(--text2);background:rgba(0,0,0,.25)}
+.tcard-body{flex:1;display:flex;min-width:0;padding:7px 0}
+.tc{display:flex;flex-direction:column;justify-content:center;text-align:center}
+.tc-start{width:82px;flex-shrink:0;padding:0 5px}
+.tc-dur{width:82px;flex-shrink:0;padding:0 5px}
+.tc-main{flex:1;min-width:0;padding:0 6px;display:flex;flex-direction:column;justify-content:center}
+.tc-acts{flex-shrink:0;display:flex;align-items:center;gap:3px;padding-right:6px}
+.tc-lbl{font-size:9px;color:#93c5fd;margin-bottom:2px}
+.tcard.idle .tc-lbl{color:var(--text3)}
+.tc-val{background:none;border:none;border-bottom:1px dashed #6b9fd4;color:#fff;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;padding-bottom:1px;transition:border-color .15s;display:inline-block}
+.tc-val:hover{border-bottom-color:#fff}
+.tcard.idle .tc-val{border-bottom-color:var(--bg4);color:var(--text2)}
+.tcard.idle .tc-val:hover{border-bottom-color:var(--border2);color:var(--text)}
+.tsel{background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:9px;border-radius:3px;padding:1px 3px;margin-top:2px;width:100%;font-family:inherit;cursor:pointer}
+.tcard .btn{border-color:#6b9fd4;color:#fff}
+.tcard .btn:hover{border-color:#fff}
+.tcard.idle .btn{border-color:var(--border);color:var(--text2)}
+.tcard.idle .btn:hover{border-color:var(--border2);color:var(--text)}
+.tcard .btn.play{border-color:#6b9fd4}
+.tcard.idle .btn.play{border-color:var(--border)}
+.more-btn{background:none;border:none;color:#6b9fd4;cursor:pointer;padding:2px 4px;font-size:15px;border-radius:3px}
+.tcard.idle .more-btn{color:var(--text3)}
+.more-btn:hover{color:#fff;background:rgba(255,255,255,.1)}
+
+/* ── message card ── */
+.mcard{border-radius:6px;display:flex;margin-bottom:10px;background:var(--bg2);overflow:hidden;min-height:78px}
+.mcard-n{width:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--text3);background:rgba(0,0,0,.2)}
+.mcard-body{flex:1;padding:7px 8px 7px 4px;display:flex;flex-direction:column;gap:5px}
+.msg-ta{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 7px;font-family:inherit;font-size:12px;resize:none;line-height:1.4}
+.msg-ta:focus{outline:none;border-color:var(--border2)}
+.msg-ta::placeholder{color:var(--text3)}
+.msg-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.clr-btns{display:flex;gap:3px}
+.clr-btn{width:26px;height:26px;border-radius:4px;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;transition:border-color .15s}
+.clr-btn:hover,.clr-btn.act{border-color:var(--border2);background:var(--bg3)}
+.clr-btn.w{color:#fff}.clr-btn.g{color:var(--green)}.clr-btn.r{color:var(--red)}
+.show-grp{display:flex}
+.show-grp .btn{border-radius:4px 0 0 4px;border-right:none;height:26px;padding:0 7px;gap:4px}
+.show-grp .exp-btn{border-radius:0 4px 4px 0;width:28px;padding:0;height:26px}
+.show-dot{width:7px;height:7px;border-radius:50%;background:var(--text4)}
+.show-dot.on{background:#fff}
+
+/* ── footer ── */
+.ftr{border-top:1px solid #1e1e24;display:flex;align-items:center;height:44px;flex-shrink:0}
+.ftr-left{width:var(--aside);flex-shrink:0;padding:0 10px;font-size:10px;color:var(--text3);border-right:1px solid #1e1e24}
+.ftr-left a{color:var(--text3);text-decoration:none}
+.ftr-left a:hover{color:var(--text2)}
+.ftr-mid{flex:1;padding:0 10px;display:flex;align-items:center;gap:8px}
+.ftr-mono{font-family:monospace;font-size:12px;font-weight:300;color:var(--text2)}
+.ftr-track{flex:1;position:relative;height:10px}
+.ftr-bg{background:var(--bg3);height:10px;position:relative;overflow:hidden}
+.ftr-bar{position:absolute;right:0;top:0;height:100%;background:#fff;transition:width .5s linear}
+.ftr-knob{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid #fff;transition:left .5s linear;cursor:pointer}
+
+/* ═══════════════════════════════
+   MODALS
+═══════════════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:300;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:22px;width:380px;max-height:90vh;overflow-y:auto;position:relative}
+.modal.wide{width:820px;max-width:96vw}
+.modal.xl{width:1060px;max-width:96vw}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text)}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;padding:2px}
+.modal-close:hover{color:var(--text)}
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.form-row label{font-size:10px;color:var(--text3);letter-spacing:.05em;text-transform:uppercase}
+.form-row input,.form-row select,.form-row textarea{width:100%}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ── dropdown menu ── */
+.drop-menu{position:absolute;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:200px;z-index:500;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.drop-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--text2);font-size:13px;transition:background .12s,color .12s;width:100%;background:none;border:none;font-family:inherit;text-align:left}
+.drop-item:hover{background:var(--bg3);color:var(--text)}
+.drop-item .icon{width:16px;text-align:center;font-size:13px;flex-shrink:0}
+.drop-item.has-arrow::after{content:"▶";margin-left:auto;font-size:9px;color:var(--text3)}
+.drop-divider{height:1px;background:var(--border);margin:4px 0}
+
+/* ── OUTPUT LINKS modal ── */
+.output-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.out-tab{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:6px;border-radius:7px;border:2px solid transparent;transition:border-color .15s}
+.out-tab:hover{border-color:var(--border2)}
+.out-tab.act{border-color:var(--accent)}
+.out-thumb{width:100px;height:60px;border-radius:5px;background:var(--bg3);overflow:hidden;position:relative;border:1px solid var(--border)}
+.out-thumb-timer{font-family:monospace;font-size:16px;font-weight:700;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.out-tab-label{font-size:11px;font-weight:600;color:var(--text2)}
+.out-tab.act .out-tab-label{color:var(--text)}
+.viewer-preview-big{border:1px solid var(--border);border-radius:7px;overflow:hidden;height:240px;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative}
+.vp-timer{font-family:monospace;font-size:72px;font-weight:700;color:#fff;letter-spacing:-3px}
+.vp-bar-row{width:80%;margin-top:10px;height:6px;border-radius:3px;overflow:hidden;display:flex;gap:2px}
+.vp-bar{flex:1;background:var(--green)}
+.vp-bar.a{background:var(--amber)}
+.vp-bar.r{background:var(--red)}
+.vp-label{font-size:10px;color:#62baf3;position:absolute;top:10px;left:10px}
+.opt-section{margin-bottom:14px}
+.opt-section h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.opt-section h4::after{content:'';flex:1;height:1px;background:var(--border)}
+.opt-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.opt-lbl{font-size:12px;color:var(--text2);width:90px;flex-shrink:0}
+.seg-btns{display:flex;gap:0}
+.seg-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:4px 12px;cursor:pointer;font-family:inherit;transition:all .15s}
+.seg-btn:first-child{border-radius:4px 0 0 4px}
+.seg-btn:last-child{border-radius:0 4px 4px 0;border-left:none}
+.seg-btn:not(:first-child):not(:last-child){border-left:none}
+.seg-btn.act{background:var(--accent);border-color:var(--accent);color:#fff}
+.link-bar{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 12px;margin-top:14px}
+.link-url{font-size:10px;color:var(--cyan);font-family:monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info-icon{color:var(--text3);font-size:10px;cursor:help}
+
+/* ── OUTPUT DISPLAY modal (fullscreen send) ── */
+.display-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
+.display-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.display-card:hover{border-color:var(--border2)}
+.display-card-icon{font-size:24px;text-align:center}
+.display-card-name{font-size:12px;font-weight:600;color:var(--text);text-align:center}
+.display-card-info{font-size:10px;color:var(--text3);text-align:center}
+.display-card-toggle{display:flex;align-items:center;justify-content:center;gap:6px}
+.toggle-sw{width:36px;height:20px;border-radius:10px;background:var(--bg4);border:1px solid var(--border2);cursor:pointer;position:relative;transition:background .2s}
+.toggle-sw.on{background:var(--green);border-color:var(--green)}
+.toggle-sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle-sw.on::after{left:18px}
+
+/* ── MEDIA INPUT modal ── */
+.media-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.media-preview{background:#000;border:1px solid var(--border);border-radius:8px;aspect-ratio:16/9;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.media-preview video,.media-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.media-opts{display:flex;flex-direction:column;gap:10px}
+.media-source-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.msrc-tab{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:5px 10px;border-radius:4px;cursor:pointer;font-family:inherit;transition:all .15s}
+.msrc-tab.act{background:var(--accent);border-color:var(--accent);color:#fff}
+.media-overlay-opts{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--bg3)}
+.media-overlay-opts h5{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:8px}
+.chk-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:12px;color:var(--text2)}
+.chk-row input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent)}
+.output-live-preview{border-radius:8px;overflow:hidden;border:2px solid var(--accent);position:relative}
+.output-live-preview video{width:100%;display:block}
+.output-live-preview img{width:100%;display:block}
+.olp-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none}
+.olp-timer{font-family:monospace;font-size:28px;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.olp-text{font-size:12px;color:#62baf3;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+
+/* ── RUNDOWN import ── */
+.rundown-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+.rundown-table th{background:var(--bg3);padding:8px 10px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);border-bottom:1px solid var(--border)}
+.rundown-table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2)}
+.rundown-table tr:hover td{background:var(--bg3);color:var(--text)}
+.rundown-table tr.sel td{background:rgba(79,124,255,.12);color:var(--text)}
+.drop-zone{border:2px dashed var(--border2);border-radius:8px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:14px}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--accent-glow)}
+.drop-zone-icon{font-size:28px;margin-bottom:8px}
+.drop-zone p{font-size:12px;color:var(--text3)}
+.drop-zone strong{color:var(--accent)}
+
+/* ── FULLSCREEN OUTPUT ── */
+#fullscreenOutput{position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center}
+#fullscreenOutput.open{display:flex}
+#fsVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fsImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fs-overlay{position:relative;z-index:10;text-align:center;width:100%;padding:20px}
+.fs-timer{font-family:monospace;font-size:18vw;font-weight:700;color:#fff;line-height:1;text-shadow:0 4px 20px rgba(0,0,0,.8)}
+.fs-timer.red{color:var(--red)}
+.fs-msg{font-size:4vw;color:#62baf3;font-weight:600;margin-top:1vw;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.fs-label{font-size:2vw;color:rgba(255,255,255,.6);margin-bottom:2vw}
+.fs-progress{position:absolute;bottom:0;left:0;right:0;height:8px}
+.fs-progress-fill{height:100%;background:var(--green);transition:width .5s linear}
+.fs-progress-fill.warn{background:var(--amber)}
+.fs-progress-fill.danger{background:var(--red)}
+.fs-exit{position:absolute;top:16px;right:16px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;font-family:inherit;z-index:20}
+.fs-logo{position:absolute;top:16px;left:16px;font-size:16px;font-weight:700;color:rgba(255,255,255,.7);z-index:20;display:flex;align-items:center;gap:8px}
+.fs-logo .n{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:5px;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:900}
+
+/* ── LOGS modal ── */
+.log-list{font-family:monospace;font-size:11px;max-height:320px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:10px}
+.log-entry{padding:2px 0;border-bottom:1px solid #1e1e24;display:flex;gap:8px}
+.log-time{color:var(--text3);flex-shrink:0}
+.log-msg{color:var(--text2)}
+.log-msg.ok{color:var(--green)}
+.log-msg.warn{color:var(--amber)}
+.log-msg.err{color:var(--red)}
+
+/* ── shortcuts modal ── */
+.shortcut-table{width:100%;border-collapse:collapse}
+.shortcut-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-size:12px}
+.shortcut-table td:first-child{color:var(--text3);width:50%}
+.kbd{background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:1px 6px;font-family:monospace;font-size:11px;color:var(--text)}
+
+/* ── toast ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:8px;font-size:13px;z-index:9000;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* ── flash anim ── */
+@keyframes fls{0%,100%{opacity:1}50%{opacity:.05}}
+.flashing .preview-timer{animation:fls .4s ease-in-out 6}
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP BAR ═══ -->
+<div class="topbar">
+  <div class="logo-mark">
+    <div class="logo-n">N</div>
+    NEXTEL MULTIMEDIA
+  </div>
+  <a href="rooms.html" style="display:inline-flex;align-items:center;gap:4px;background:none;border:1px solid var(--border);color:var(--text3);border-radius:5px;padding:3px 8px;font-size:11px;text-decoration:none;margin-left:4px">← Rooms</a>
+  <div style="width:1px;height:22px;background:var(--border);margin:0 4px"></div>
+  <button class="room-name-btn" id="roomNameBtn" onclick="openModal('roomModal')">Unnamed Room</button>
+
+  <div style="flex:1"></div>
+
+  <!-- Room dropdown -->
+  <div style="position:relative">
+    <button class="btn dark sm" id="roomDropBtn" onclick="toggleDrop('roomDrop','roomDropBtn')">
+      Room
+      <svg width="8" height="5" viewBox="0 0 10 7"><path fill="currentColor" d="M0 0h10L5 7z"/></svg>
+    </button>
+    <div class="drop-menu" id="roomDrop" style="display:none;right:0;top:100%;margin-top:4px;min-width:210px">
+      <button class="drop-item" onclick="openModal('settingsModal');closeDrop('roomDrop')"><span class="icon">⚙️</span> Settings</button>
+      <button class="drop-item" onclick="toast('API panel coming soon');closeDrop('roomDrop')"><span class="icon">🔌</span> API</button>
+      <button class="drop-item" onclick="openOutputLinks();closeDrop('roomDrop')"><span class="icon">🖥️</span> Output Links</button>
+      <button class="drop-item" onclick="openModal('connModal');closeDrop('roomDrop')"><span class="icon">🔗</span> Live Connections</button>
+      <div class="drop-divider"></div>
+      <button class="drop-item has-arrow" onclick="openModal('importModal');closeDrop('roomDrop')"><span class="icon">📤</span> Import</button>
+      <button class="drop-item has-arrow" onclick="exportRundown();closeDrop('roomDrop')"><span class="icon">📥</span> Export</button>
+      <div class="drop-divider"></div>
+      <button class="drop-item" onclick="openModal('logsModal');closeDrop('roomDrop')"><span class="icon" style="font-family:monospace;font-size:11px">&gt;_</span> Logs</button>
+      <button class="drop-item" onclick="openModal('shortcutsModal');closeDrop('roomDrop')"><span class="icon">⌨️</span> Shortcuts</button>
+      <button class="drop-item" onclick="openModal('docsModal');closeDrop('roomDrop')"><span class="icon">📖</span> Documentation</button>
+      <div class="drop-divider"></div>
+      <button class="drop-item" onclick="toast('Free plan active');closeDrop('roomDrop')"><span class="icon">🔄</span> Free</button>
+    </div>
+  </div>
+
+  <button class="btn white sm" onclick="openOutputLinks()">
+    <svg width="12" height="11" viewBox="0 0 576 512"><path fill="currentColor" d="M528 0H48C21.5 0 0 21.5 0 48v320c0 26.5 21.5 48 48 48h192l-16 48h-72c-13.3 0-24 10.7-24 24s10.7 24 24 24h272c13.3 0 24-10.7 24-24s-10.7-24-24-24h-72l-16-48h192c26.5 0 48-21.5 48-48V48c0-26.5-21.5-48-48-48zm-16 352H64V64h448v288z"/></svg>
+    Output Links
+  </button>
+  <button class="btn dark sm" onclick="openModal('outputDisplayModal')">
+    <svg width="11" height="11" viewBox="0 0 512 512"><path fill="currentColor" d="M464 0H48C21.49 0 0 21.49 0 48v288c0 26.51 21.49 48 48 48h192v32H112c-8.836 0-16 7.164-16 16s7.164 16 16 16h288c8.836 0 16-7.164 16-16s-7.164-16-16-16H272v-32h192c26.51 0 48-21.49 48-48V48c0-26.51-21.49-48-48-48z"/></svg>
+    Output Display
+  </button>
+  <button class="btn dark sm" onclick="openMediaModal()">
+    <svg width="11" height="11" viewBox="0 0 448 512"><path fill="currentColor" d="M424.4 214.7L72.4 6.6C43.8-10.3 0 6.1 0 47.9V464c0 37.5 40.7 60.1 72.4 41.3l352-208c31.4-18.5 31.5-64.1 0-82.6z"/></svg>
+    Media Input
+  </button>
+  <button class="btn dark sm" onclick="saveRoom()">
+    <svg width="11" height="12" viewBox="0 0 448 512"><path fill="currentColor" d="M433.941 129.941l-83.882-83.882A48 48 0 0 0 316.118 32H48C21.49 32 0 53.49 0 80v352c0 26.51 21.49 48 48 48h352c26.51 0 48-21.49 48-48V163.882a48 48 0 0 0-14.059-33.941zM224 416c-35.346 0-64-28.654-64-64 0-35.346 28.654-64 64-64s64 28.654 64 64c0 35.346-28.654 64-64 64zm96-304.52V212c0 6.627-5.373 12-12 12H76c-6.627 0-12-5.373-12-12V108c0-6.627 5.373-12 12-12h228.52c3.183 0 6.235 1.264 8.485 3.515l3.48 3.48A11.996 11.996 0 0 1 320 111.48z"/></svg>
+    <span id="saveLabel">Save</span>
+  </button>
+</div>
+
+<!-- ═══ BODY ═══ -->
+<div class="body-wrap">
+
+  <!-- ASIDE -->
+  <aside class="aside">
+    <div class="subhdr">
+      <h2>Dashboard</h2>
+      <div style="flex:1"></div>
+      <button class="btn white sm" onclick="openOutputLinks()">
+        <svg width="11" height="10" viewBox="0 0 576 512"><path fill="currentColor" d="M528 0H48C21.5 0 0 21.5 0 48v320c0 26.5 21.5 48 48 48h192l-16 48h-72c-13.3 0-24 10.7-24 24s10.7 24 24 24h272c13.3 0 24-10.7 24-24s-10.7-24-24-24h-72l-16-48h192c26.5 0 48-21.5 48-48V48c0-26.5-21.5-48-48-48zm-16 352H64V64h448v288z"/></svg>
+        Output Links
+      </button>
+    </div>
+    <div class="scroll">
+
+      <!-- Preview -->
+      <div class="preview-box" id="previewBox">
+        <div class="preview-inner" id="previewInner">
+          <video id="previewVideo" class="preview-media" style="display:none" autoplay muted playsinline></video>
+          <img id="previewImage" class="preview-media" style="display:none">
+          <div class="preview-overlay-timer">
+            <div class="preview-label" id="prevLabel">Timer 1</div>
+            <div class="preview-timer" id="prevTimer">10:00</div>
+          </div>
+        </div>
+        <div class="progress-strip"><div class="progress-fill" id="prevBar" style="width:100%"></div></div>
+      </div>
+
+      <!-- Live row -->
+      <div class="live-row">
+        <button class="on-air" id="onAirBtn" onclick="toggleOnAir()">ON AIR</button>
+        <div style="flex:1"></div>
+        <div class="live-dot" id="liveDot"></div>
+        <div class="live-time" id="liveTime">10:00.0</div>
+      </div>
+
+      <!-- Scrubber -->
+      <div class="scrubber" id="scrubber" onclick="scrubClick(event)">
+        <div class="sticks">
+          <div class="stick" id="t0">10:00</div>
+          <div class="stick" id="t1">7:30</div>
+          <div class="stick" id="t2">5:00</div>
+          <div class="stick" id="t3">2:30</div>
+          <div class="stick"></div>
+        </div>
+        <div class="s-fill-bg"></div>
+        <div class="s-fill-amb"></div>
+        <div class="s-fill-red"></div>
+        <div class="s-fill" id="sFill" style="width:100%"></div>
+        <div class="s-head" id="sHead" style="left:0%"></div>
+      </div>
+
+      <!-- Master controls -->
+      <div class="mctrl">
+        <div class="bgrp">
+          <button class="btn dark" style="width:22px;padding:0;height:32px;font-size:9px" onclick="addTime(-5)" title="-5m">▾</button>
+          <button class="btn dark" style="flex:1;height:32px" onclick="addTime(-1)">-1m</button>
+        </div>
+        <button class="btn dark ico" onclick="prevTimer()" id="btnPrev" disabled title="Previous">
+          <svg width="12" height="13" viewBox="0 0 448 512"><path fill="currentColor" d="M64 468V44c0-6.6 5.4-12 12-12h48c6.6 0 12 5.4 12 12v176.4l195.5-181C352.1 22.3 384 36.6 384 64v384c0 27.4-31.9 41.7-52.5 24.6L136 292.7V468c0 6.6-5.4 12-12 12H76c-6.6 0-12-5.4-12-12z"/></svg>
+        </button>
+        <button class="btn play" id="masterPlay" onclick="masterToggle()" style="width:44px;height:32px">
+          <svg width="12" height="13" viewBox="0 0 448 512" id="masterIcon"><path fill="currentColor" d="M424.4 214.7L72.4 6.6C43.8-10.3 0 6.1 0 47.9V464c0 37.5 40.7 60.1 72.4 41.3l352-208c31.4-18.5 31.5-64.1 0-82.6z"/></svg>
+        </button>
+        <button class="btn dark ico" onclick="nextTimer()" id="btnNext" title="Next">
+          <svg width="12" height="13" viewBox="0 0 448 512"><path fill="currentColor" d="M384 44v424c0 6.6-5.4 12-12 12h-48c-6.6 0-12-5.4-12-12V291.6l-195.5 181C95.9 489.7 64 475.4 64 448V64c0-27.4 31.9-41.7 52.5-24.6L312 219.3V44c0-6.6 5.4-12 12-12h48c6.6 0 12 5.4 12 12z"/></svg>
+        </button>
+        <div class="bgrp">
+          <button class="btn dark" style="flex:1;height:32px" onclick="addTime(1)">+1m</button>
+          <button class="btn dark" style="width:22px;padding:0;height:32px;font-size:9px" onclick="addTime(5)" title="+5m">▾</button>
+        </div>
+      </div>
+
+      <!-- Clock / timing -->
+      <div class="clk-row">
+        <div class="divline"></div>
+        <svg width="11" height="11" viewBox="0 0 512 512" style="color:var(--text3)"><path fill="currentColor" d="M256 8C119 8 8 119 8 256s111 248 248 248 248-111 248-248S393 8 256 8zm0 448c-110.5 0-200-89.5-200-200S145.5 56 256 56s200 89.5 200 200-89.5 200-200 200zm61.8-104.4l-84.9-61.7c-3.1-2.3-4.9-5.9-4.9-9.7V116c0-6.6 5.4-12 12-12h32c6.6 0 12 5.4 12 12v141.7l66.8 48.6c5.4 3.9 6.5 11.4 2.6 16.8L334.6 349c-3.9 5.3-11.4 6.5-16.8 2.6z"/></svg>
+        <span id="clockEl" style="font-family:monospace;font-weight:300;font-size:11px"></span>
+        <button class="tz-btn">Asia / Jakarta (WIB)</button>
+        <div class="divline"></div>
+      </div>
+      <div class="t-cells">
+        <div class="t-cell"><div class="lbl">Cue finish</div><div class="val" id="cueEl">--:--</div></div>
+        <div class="t-cell"><div class="lbl">Over/Under</div><div class="val" id="ouEl">–</div></div>
+      </div>
+
+      <!-- Live connections -->
+      <div style="margin-top:8px">
+        <button class="conn-btn" onclick="openModal('connModal')">
+          Live Connections
+          <span style="flex:1;text-align:left;margin-left:6px;font-weight:400;color:var(--text2)"><span id="connCount">1</span><span style="color:var(--text3)">/3</span></span>
+          <svg width="8" height="11" viewBox="0 0 320 512" style="color:var(--text3)"><path fill="currentColor" d="M285.476 272.971L91.132 467.314c-9.373 9.373-24.569 9.373-33.941 0l-22.667-22.667c-9.357-9.357-9.375-24.522-.04-33.901L188.505 256 34.484 101.255c-9.335-9.379-9.317-24.544.04-33.901l22.667-22.667c9.373-9.373 24.569-9.373 33.941 0L285.475 239.03c9.373 9.372 9.373 24.568.001 33.941z"/></svg>
+        </button>
+      </div>
+
+    </div><!-- /scroll -->
+  </aside>
+
+  <!-- TIMERS -->
+  <div class="col-timers">
+    <div class="subhdr">
+      <h2>Timers</h2>
+      <button class="btn sm" style="background:none;border-color:transparent;color:var(--text3)">Select</button>
+      <div style="flex:1"></div>
+      <button class="btn dark sm" onclick="toggleBlackout()" id="blackoutBtn">
+        <div class="live-dot" id="blackDot"></div> Blackout
+      </button>
+      <button class="btn dark sm" onclick="flashTimers()">⚡ Flash</button>
+      <button class="btn dark sm ico-sm" title="Timer options">···</button>
+    </div>
+    <div class="scroll" id="timerList"></div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="col-messages">
+    <div class="subhdr">
+      <h2>Messages</h2>
+      <button class="btn sm" style="background:none;border-color:transparent;color:var(--text3)">Select</button>
+      <div style="flex:1"></div>
+      <button class="btn dark sm" onclick="flashMsg()">⚡ Flash</button>
+    </div>
+    <div class="scroll" id="msgList"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="ftr">
+  <div class="ftr-left">
+    <a href="#">nextel-multimedia.io</a> · <a href="#">v1.0.0</a> · <a href="#" onclick="openModal('docsModal');return false">Docs</a> · <span style="font-family:monospace">42 ms</span>
+  </div>
+  <div class="ftr-mid">
+    <div class="ftr-mono" id="ftrLeft">0:00</div>
+    <div class="ftr-track">
+      <div class="ftr-bg">
+        <div class="ftr-bar" id="ftrBar" style="width:100%"></div>
+      </div>
+      <div class="ftr-knob" id="ftrKnob" style="left:0%"></div>
+    </div>
+    <div class="ftr-mono" id="ftrTotal" style="color:var(--text3)">-10:00</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     FULLSCREEN OUTPUT
+════════════════════════════════════ -->
+<div id="fullscreenOutput">
+  <video id="fsVideo" autoplay muted playsinline style="display:none"></video>
+  <img id="fsImage" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+  <div class="fs-logo"><div class="n">N</div> NEXTEL MULTIMEDIA</div>
+  <button class="fs-exit" onclick="closeFullscreen()">✕ Exit Fullscreen (Esc)</button>
+  <div class="fs-overlay" id="fsOverlay">
+    <div class="fs-label" id="fsLabel">Timer 1</div>
+    <div class="fs-timer" id="fsTimer">10:00</div>
+    <div class="fs-msg" id="fsMsg"></div>
+  </div>
+  <div class="fs-progress"><div class="fs-progress-fill" id="fsBar" style="width:100%"></div></div>
+</div>
+
+<!-- ════════════════════════════════════
+     MODALS
+════════════════════════════════════ -->
+
+<!-- Output Links -->
+<div class="overlay" id="outputLinksModal">
+  <div class="modal xl">
+    <button class="modal-close" onclick="closeModal('outputLinksModal')">✕</button>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <svg width="16" height="14" viewBox="0 0 576 512"><path fill="currentColor" d="M528 0H48C21.5 0 0 21.5 0 48v320c0 26.5 21.5 48 48 48h192l-16 48h-72c-13.3 0-24 10.7-24 24s10.7 24 24 24h272c13.3 0 24-10.7 24-24s-10.7-24-24-24h-72l-16-48h192c26.5 0 48-21.5 48-48V48c0-26.5-21.5-48-48-48zm-16 352H64V64h448v288z"/></svg>
+      <h3 style="margin:0">Output Links</h3>
+      <div style="flex:1"></div>
+      <button class="btn accent sm">+ Add Output ⭐</button>
+      <button class="btn dark sm ico-sm">···</button>
+    </div>
+
+    <!-- Tab row -->
+    <div class="output-tabs" id="outTabs">
+      <div class="out-tab" onclick="selectOutTab(0)" data-idx="0">
+        <div class="out-thumb" style="background:#1c1c20">
+          <div style="padding:4px;font-size:8px;color:var(--text2)">🖥️ Controller</div>
+          <div style="display:flex;gap:2px;padding:4px"><div style="flex:1;height:4px;background:var(--accent);border-radius:1px"></div></div>
+        </div>
+        <div class="out-tab-label">Controller</div>
+      </div>
+      <div class="out-tab" onclick="selectOutTab(1)" data-idx="1">
+        <div class="out-thumb" style="background:#1a1a22">
+          <div style="padding:4px;font-size:7px;color:var(--text2)">🎛️ Operator</div>
+          <div style="display:flex;gap:1px;padding:3px;flex-direction:column;gap:2px">
+            <div style="height:3px;background:var(--accent);border-radius:1px"></div>
+            <div style="height:3px;background:var(--red);border-radius:1px;width:60%"></div>
+          </div>
+        </div>
+        <div class="out-tab-label">Operator</div>
+      </div>
+      <div class="out-tab act" onclick="selectOutTab(2)" data-idx="2">
+        <div class="out-thumb" style="background:#0a0a0e">
+          <div class="out-thumb-timer">10:00</div>
+        </div>
+        <div class="out-tab-label">Viewer</div>
+      </div>
+      <div class="out-tab" onclick="selectOutTab(3)" data-idx="3">
+        <div class="out-thumb" style="background:#111118">
+          <div style="padding:4px;display:flex;flex-direction:column;gap:2px">
+            <div style="height:3px;background:var(--accent);border-radius:1px"></div>
+            <div style="height:3px;background:var(--border);border-radius:1px"></div>
+            <div style="height:3px;background:var(--border);border-radius:1px;width:80%"></div>
+          </div>
+        </div>
+        <div class="out-tab-label">Agenda</div>
+      </div>
+      <div class="out-tab" onclick="selectOutTab(4)" data-idx="4">
+        <div class="out-thumb" style="background:#0f1118">
+          <div style="padding:4px;font-size:7px;color:var(--accent)">10:00</div>
+          <div style="display:flex;flex-direction:column;gap:1px;padding:2px 4px">
+            <div style="height:2px;background:var(--accent);border-radius:1px;width:90%"></div>
+            <div style="height:2px;background:var(--border);border-radius:1px;width:70%"></div>
+          </div>
+        </div>
+        <div class="out-tab-label">Moderator</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+      <!-- Preview -->
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Viewer Preview</div>
+        <div class="viewer-preview-big">
+          <div class="vp-label">⏱ NEXTEL MULTIMEDIA</div>
+          <div id="vpTimer" class="vp-timer">10:00</div>
+          <div class="vp-bar-row">
+            <div class="vp-bar" style="flex:7"></div>
+            <div class="vp-bar a" style="flex:1"></div>
+            <div class="vp-bar r" style="flex:0.25"></div>
+          </div>
+          <button class="btn dark sm" style="margin-top:14px">✏️ Customize</button>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <span style="font-size:13px;font-weight:600">Output Options</span>
+          <span class="info-icon">ℹ️</span>
+          <div style="flex:1"></div>
+          <button class="btn accent sm">⭐ Pro Feature</button>
+          <button class="btn dark sm">Docs ↗</button>
+        </div>
+
+        <div class="opt-section">
+          <div class="opt-row">
+            <span class="opt-lbl">Logo <span class="info-icon">ℹ️</span></span>
+            <div class="seg-btns">
+              <button class="seg-btn act" onclick="segSelect(this,'logo')">Nextel</button>
+              <button class="seg-btn" onclick="segSelect(this,'logo')">Hidden</button>
+              <button class="seg-btn" onclick="segSelect(this,'logo')">Custom</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <span class="opt-lbl">Password <span class="info-icon">ℹ️</span></span>
+            <input style="flex:1" placeholder="Enter password...">
+          </div>
+        </div>
+
+        <div class="opt-section">
+          <h4>Link Options <span class="info-icon">ℹ️</span></h4>
+          <div class="opt-row">
+            <span class="opt-lbl">Identifier <span class="info-icon">ℹ️</span></span>
+            <input style="flex:1" placeholder="Enter device name (optional)">
+          </div>
+          <div class="opt-row">
+            <span class="opt-lbl">Mirror <span class="info-icon">ℹ️</span></span>
+            <select style="flex:1"><option>Not mirrored</option><option>Mirrored</option></select>
+          </div>
+          <div class="opt-row">
+            <span class="opt-lbl">Delay <span class="info-icon">ℹ️</span></span>
+            <input style="flex:1" placeholder="0"><span style="font-size:11px;color:var(--text3);margin-left:4px">Seconds</span>
+          </div>
+          <div class="opt-row">
+            <span class="opt-lbl">Timezone <span class="info-icon">ℹ️</span></span>
+            <select style="flex:1"><option>Room Default: Asia / Jakarta</option><option>UTC</option><option>Asia/Singapore</option></select>
+          </div>
+          <div class="opt-row">
+            <span class="opt-lbl">Hide <span class="info-icon">ℹ️</span></span>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+              <input type="checkbox"> Hide controls overlay
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Link bar -->
+    <div class="link-bar">
+      <span style="color:var(--text3);font-size:12px">🔗</span>
+      <span class="link-url" id="outputUrl">https://nextel-multimedia.io/output/X48ZCRLS/?v=2&signature=1d7dd0046bb0901f52d1490b5130c2dcf49ed01ba9ec29f25372a8</span>
+      <button class="btn dark sm" onclick="copyUrl()">📋 Copy</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+      <button class="btn dark sm" onclick="toast('QR Code generated!')">⊞ Short Link & QR</button>
+      <button class="btn accent sm" onclick="window.open('#','_blank')">↗ Open Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Output Display (to physical monitors) -->
+<div class="overlay" id="outputDisplayModal">
+  <div class="modal wide">
+    <button class="modal-close" onclick="closeModal('outputDisplayModal')">✕</button>
+    <h3>🖥️ Output Display — Select Monitor</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Pilih layar/monitor yang terkoneksi. Tekan ON untuk menampilkan timer fullscreen di monitor tersebut.</p>
+    <div class="display-grid" id="displayGrid"></div>
+    <div style="margin-top:14px;padding:10px;background:var(--bg3);border-radius:6px;font-size:11px;color:var(--text3)">
+      💡 Tip: Gunakan <kbd class="kbd">F</kbd> untuk fullscreen cepat di layar utama. Untuk monitor eksternal, pilih display di atas lalu aktifkan.
+    </div>
+  </div>
+</div>
+
+<!-- Media Input -->
+<div class="overlay" id="mediaModal">
+  <div class="modal xl">
+    <button class="modal-close" onclick="closeModal('mediaModal')">✕</button>
+    <h3>🎬 Media Input — Kamera, HDMI Capture, Video & Gambar</h3>
+    <div class="media-wrap">
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">Pratinjau Sumber Media</div>
+        <div class="media-preview" id="mediaPreviewBox">
+          <video id="mediaVideoEl" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain" autoplay muted playsinline></video>
+          <img id="mediaImageEl" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+          <div id="mediaPlaceholder" style="text-align:center;color:var(--text3)">
+            <div style="font-size:28px;margin-bottom:8px">📷</div>
+            <div style="font-size:12px">Pilih sumber media di sebelah kanan</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text3);text-align:center" id="mediaStatusEl">Tidak ada sumber aktif</div>
+      </div>
+      <div class="media-opts">
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Pilih Sumber</div>
+          <div class="media-source-tabs">
+            <button class="msrc-tab" onclick="selectMediaSrc('hdmi',this)">📺 HDMI Capture</button>
+            <button class="msrc-tab" onclick="selectMediaSrc('camera',this)">📷 Kamera</button>
+            <button class="msrc-tab" onclick="selectMediaSrc('screen',this)">🖥️ Screen Share</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Upload Video / Gambar (MP4, MOV, JPG, PNG, GIF)</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="file" id="mediaFileInput" accept="video/*,image/*" style="flex:1;font-size:11px" onchange="loadMediaFile(event)">
+          </div>
+        </div>
+        <div class="media-overlay-opts">
+          <h5>Overlay pada Media</h5>
+          <div class="chk-row"><input type="checkbox" id="chkTimer" checked><label for="chkTimer">Tampilkan Timer</label></div>
+          <div class="chk-row"><input type="checkbox" id="chkText"><label for="chkText">Tampilkan Teks/Pesan</label></div>
+          <div class="chk-row"><input type="checkbox" id="chkLogo"><label for="chkLogo">Tampilkan Logo NEXTEL</label></div>
+          <div class="chk-row"><input type="checkbox" id="chkProgress" checked><label for="chkProgress">Tampilkan Progress Bar</label></div>
+          <div class="form-row" style="margin-top:8px">
+            <label>Ukuran Teks Overlay</label>
+            <input type="range" min="1" max="5" value="3" style="width:100%;accent-color:var(--accent)">
+          </div>
+          <div class="form-row">
+            <label>Posisi Timer</label>
+            <select><option>Tengah</option><option>Atas</option><option>Bawah</option><option>Kiri</option><option>Kanan</option></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn accent" style="flex:1" onclick="applyMediaToOutput()">✓ Terapkan ke Output</button>
+          <button class="btn dark" onclick="clearMedia()">✕ Hapus Media</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live output preview with overlay -->
+    <div style="margin-top:14px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px">Preview Output Lengkap (dengan overlay)</div>
+      <div class="output-live-preview" style="max-height:220px;background:#000;border-radius:8px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;min-height:120px">
+        <video id="olpVideo" style="display:none;width:100%;max-height:220px;object-fit:contain" autoplay muted playsinline></video>
+        <img id="olpImage" style="display:none;width:100%;max-height:220px;object-fit:contain">
+        <div id="olpPlaceholder" style="color:var(--text3);font-size:12px;padding:20px;text-align:center">Output preview akan muncul setelah media diterapkan</div>
+        <div class="olp-overlay" id="olpOverlay" style="display:none">
+          <div class="olp-timer" id="olpTimer">10:00</div>
+          <div class="olp-text" id="olpText"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import Rundown -->
+<div class="overlay" id="importModal">
+  <div class="modal wide">
+    <button class="modal-close" onclick="closeModal('importModal')">✕</button>
+    <h3>📤 Import Rundown</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:14px">Upload file Excel (.xlsx, .xls), PDF, gambar, atau CSV untuk import rundown secara otomatis.</p>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('importFile').click()"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleFileDrop(event)">
+      <div class="drop-zone-icon">📂</div>
+      <p><strong>Klik untuk upload</strong> atau drag & drop file di sini</p>
+      <p style="margin-top:4px;font-size:11px">Mendukung: Excel (.xlsx .xls), PDF, CSV, JPG, PNG</p>
+      <input type="file" id="importFile" style="display:none" accept=".xlsx,.xls,.csv,.pdf,.jpg,.jpeg,.png" onchange="handleImportFile(event)">
+    </div>
+
+    <div id="importPreview" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span id="importFileName" style="font-size:12px;font-weight:600;color:var(--text)"></span>
+        <span id="importFileInfo" style="font-size:11px;color:var(--text3)"></span>
+        <div style="flex:1"></div>
+        <button class="btn dark sm" onclick="clearImport()">✕ Hapus</button>
+      </div>
+
+      <!-- Column mapping -->
+      <div style="background:var(--bg3);border-radius:6px;padding:10px;margin-bottom:10px" id="mappingSection">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Petakan Kolom</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px" id="mappingGrid"></div>
+      </div>
+
+      <table class="rundown-table" id="importTable">
+        <thead id="importThead"></thead>
+        <tbody id="importTbody"></tbody>
+      </table>
+
+      <div id="imgPreviewWrap" style="display:none;text-align:center">
+        <img id="imgPreviewEl" style="max-width:100%;max-height:300px;border-radius:6px;border:1px solid var(--border)">
+        <p style="font-size:11px;color:var(--text3);margin-top:6px">Preview gambar — rundown akan dideteksi dari teks dalam gambar (OCR)</p>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn dark" onclick="closeModal('importModal')">Batal</button>
+      <button class="btn accent" onclick="applyImport()" id="applyImportBtn" disabled>✓ Terapkan ke Rundown</button>
+    </div>
+  </div>
+</div>
+
+<!-- Room Name -->
+<div class="overlay" id="roomModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('roomModal')">✕</button>
+    <h3>Edit Nama Room</h3>
+    <div class="form-row"><label>Nama Room</label><input id="roomNameInput" placeholder="Nama room..."></div>
+    <div class="modal-footer">
+      <button class="btn dark" onclick="closeModal('roomModal')">Batal</button>
+      <button class="btn white" onclick="saveRoomName()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Timer Edit -->
+<div class="overlay" id="timerEditModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('timerEditModal')">✕</button>
+    <h3>Edit Timer</h3>
+    <div class="form-row"><label>Nama</label><input id="teNameInput" placeholder="Nama timer..."></div>
+    <div class="form-row"><label>Durasi (mm:ss)</label><input id="teDurInput" placeholder="10:00"></div>
+    <div class="form-row"><label>Mode</label>
+      <select id="teModeInput">
+        <option value="COUNTDOWN">Countdown</option>
+        <option value="COUNTUP">Count Up</option>
+        <option value="TOD">Time of Day</option>
+        <option value="HIDDEN">Hidden</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn dark" onclick="closeModal('timerEditModal')">Batal</button>
+      <button class="btn white" onclick="saveTimerEdit()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settingsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    <h3>⚙️ Settings</h3>
+    <div class="form-row"><label>Nama Room</label><input id="settRoomName" placeholder="Room name..."></div>
+    <div class="form-row"><label>Timezone</label>
+      <select><option>Asia/Jakarta (WIB)</option><option>UTC</option><option>Asia/Singapore</option><option>Asia/Tokyo</option></select>
+    </div>
+    <div class="form-row"><label>Warna Tema</label>
+      <select><option>Biru (Default)</option><option>Hijau</option><option>Merah</option><option>Ungu</option></select>
+    </div>
+    <div class="form-row"><label>Warning (detik sebelum habis)</label>
+      <input type="number" value="60" placeholder="60">
+    </div>
+    <div class="form-row"><label>Bahaya (detik sebelum habis)</label>
+      <input type="number" value="15" placeholder="15">
+    </div>
+    <div class="modal-footer">
+      <button class="btn dark" onclick="closeModal('settingsModal')">Batal</button>
+      <button class="btn white" onclick="toast('Settings saved!');closeModal('settingsModal')">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Live Connections -->
+<div class="overlay" id="connModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('connModal')">✕</button>
+    <h3>🔗 Live Connections</h3>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px" id="connList">
+      <div style="background:var(--bg3);border-radius:6px;padding:10px;display:flex;align-items:center;gap:10px">
+        <div class="live-dot on"></div>
+        <div><div style="font-size:13px;font-weight:600">Device #1 — Controller</div><div style="font-size:10px;color:var(--text3)">192.168.1.100 · 12 ms</div></div>
+        <div style="flex:1"></div>
+        <span style="font-size:10px;padding:2px 7px;background:rgba(34,197,94,.15);color:var(--green);border-radius:10px">Connected</span>
+      </div>
+      <div style="background:var(--bg3);border-radius:6px;padding:10px;display:flex;align-items:center;gap:10px">
+        <div class="live-dot" style="background:var(--amber)"></div>
+        <div><div style="font-size:13px;font-weight:600">Display #1 — Viewer</div><div style="font-size:10px;color:var(--text3)">192.168.1.101 · 48 ms</div></div>
+        <div style="flex:1"></div>
+        <span style="font-size:10px;padding:2px 7px;background:rgba(245,158,11,.15);color:var(--amber);border-radius:10px">Slow</span>
+      </div>
+      <div style="background:var(--bg3);border-radius:6px;padding:10px;display:flex;align-items:center;gap:10px">
+        <div class="live-dot"></div>
+        <div><div style="font-size:13px;font-weight:600">Slot #3 — Available</div><div style="font-size:10px;color:var(--text3)">Waiting for connection...</div></div>
+        <div style="flex:1"></div>
+        <span style="font-size:10px;padding:2px 7px;background:var(--bg4);color:var(--text3);border-radius:10px">Empty</span>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn dark" onclick="closeModal('connModal')">Tutup</button></div>
+  </div>
+</div>
+
+<!-- Logs -->
+<div class="overlay" id="logsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('logsModal')">✕</button>
+    <h3>&gt;_ Logs</h3>
+    <div class="log-list" id="logList"></div>
+    <div class="modal-footer">
+      <button class="btn dark sm" onclick="clearLogs()">Bersihkan</button>
+      <button class="btn dark" onclick="closeModal('logsModal')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shortcuts -->
+<div class="overlay" id="shortcutsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('shortcutsModal')">✕</button>
+    <h3>⌨️ Keyboard Shortcuts</h3>
+    <table class="shortcut-table">
+      <tr><td>Play / Pause</td><td><kbd class="kbd">Space</kbd></td></tr>
+      <tr><td>Timer Berikutnya</td><td><kbd class="kbd">→</kbd></td></tr>
+      <tr><td>Timer Sebelumnya</td><td><kbd class="kbd">←</kbd></td></tr>
+      <tr><td>Tambah 1 menit</td><td><kbd class="kbd">↑</kbd></td></tr>
+      <tr><td>Kurang 1 menit</td><td><kbd class="kbd">↓</kbd></td></tr>
+      <tr><td>Fullscreen Output</td><td><kbd class="kbd">F</kbd></td></tr>
+      <tr><td>Blackout</td><td><kbd class="kbd">B</kbd></td></tr>
+      <tr><td>Flash</td><td><kbd class="kbd">W</kbd></td></tr>
+      <tr><td>Reset Timer Aktif</td><td><kbd class="kbd">R</kbd></td></tr>
+      <tr><td>Tutup / Esc</td><td><kbd class="kbd">Esc</kbd></td></tr>
+    </table>
+    <div class="modal-footer"><button class="btn dark" onclick="closeModal('shortcutsModal')">Tutup</button></div>
+  </div>
+</div>
+
+<!-- Docs -->
+<div class="overlay" id="docsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('docsModal')">✕</button>
+    <h3>📖 Documentation</h3>
+    <div style="font-size:13px;color:var(--text2);line-height:1.7">
+      <p><strong style="color:var(--text)">NEXTEL MULTIMEDIA</strong> adalah sistem manajemen timer live event profesional.</p>
+      <br>
+      <p><strong style="color:var(--text)">Fitur Utama:</strong></p>
+      <ul style="padding-left:16px;margin-top:6px;display:flex;flex-direction:column;gap:4px">
+        <li>Multiple timer dengan kontrol penuh</li>
+        <li>Output ke monitor eksternal (fullscreen)</li>
+        <li>Media overlay: video, gambar, HDMI capture</li>
+        <li>Import rundown dari Excel, PDF, CSV</li>
+        <li>Pesan real-time ke layar presenter</li>
+        <li>Output Links dengan banyak pilihan tampilan</li>
+        <li>Live connections monitoring</li>
+      </ul>
+      <br>
+      <p>Untuk bantuan lebih lanjut, hubungi tim NEXTEL MULTIMEDIA.</p>
+    </div>
+    <div class="modal-footer"><button class="btn dark" onclick="closeModal('docsModal')">Tutup</button></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════
+     SCRIPTS
+═══════════════════════ -->
+<script>
+// ─── SheetJS (xlsx) dari CDN ───
+const XLSX_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+let XLSXLoaded = false;
+function loadXLSX(cb){
+  if(XLSXLoaded){cb();return}
+  const s=document.createElement('script');s.src=XLSX_CDN;
+  s.onload=()=>{XLSXLoaded=true;cb()};
+  document.head.appendChild(s);
+}
+
+// ─── STATE ───
+const S = {
+  roomName:'Unnamed Room',
+  playing:false, activeTimer:0,
+  blackout:false, onAir:false,
+  timers:[
+    {id:1,name:'Timer 1',duration:600,remaining:600,mode:'COUNTDOWN',active:true},
+    {id:2,name:'Timer 2',duration:300,remaining:300,mode:'COUNTDOWN',active:false},
+    {id:3,name:'Q&A Session',duration:900,remaining:900,mode:'COUNTDOWN',active:false},
+  ],
+  messages:[{id:1,text:'',color:'white',bold:false,showing:false}],
+  editingTimer:null,
+  mediaStream:null, mediaType:null, /* 'video'|'image'|null */
+  mediaApplied:false,
+  fsOpen:false,
+  displays:[
+    {id:0,name:'Monitor Utama',info:'1920×1080 · 60Hz',icon:'🖥️',on:false},
+    {id:1,name:'Monitor 2',info:'1920×1080 · 60Hz · HDMI',icon:'📺',on:false},
+    {id:2,name:'Proyektor',info:'1280×720 · VGA',icon:'📽️',on:false},
+  ],
+  logs:[],
+  importData:null,
+  importHeaders:[],
+  importColMap:{name:-1,duration:-1,start:-1,notes:-1},
+};
+
+let ticker=null;
+
+// ─── TIMER ENGINE ───
+function masterToggle(){
+  if(S.playing){S.playing=false;clearInterval(ticker);ticker=null}
+  else{S.playing=true;ticker=setInterval(tick,100)}
+  addLog(S.playing?'Timer started':'Timer stopped');
+  renderAll();
+}
+function tick(){
+  const t=S.timers[S.activeTimer];if(!t)return;
+  if(t.mode==='COUNTDOWN'){t.remaining=Math.max(0,t.remaining-.1);
+    if(t.remaining<=0&&S.playing){
+      if(S.activeTimer<S.timers.length-1){S.timers[S.activeTimer].active=false;S.activeTimer++;S.timers[S.activeTimer].active=true;addLog('Auto next timer')}
+      else{S.playing=false;clearInterval(ticker);addLog('All timers finished')}
+    }
+  }else if(t.mode==='COUNTUP'){t.remaining=Math.min(t.remaining+.1,t.duration)}
+  renderLive();
+}
+function addTime(m){const t=S.timers[S.activeTimer];if(!t)return;t.duration=Math.max(10,t.duration+m*60);t.remaining=Math.min(t.remaining+m*60,t.duration);if(t.remaining<0)t.remaining=0;addLog(`+${m}m`);renderLive();renderTimers();}
+function prevTimer(){if(S.activeTimer>0){S.timers[S.activeTimer].active=false;S.activeTimer--;S.timers[S.activeTimer].active=true;S.timers[S.activeTimer].remaining=S.timers[S.activeTimer].duration;addLog('Prev timer');renderAll()}}
+function nextTimer(){if(S.activeTimer<S.timers.length-1){S.timers[S.activeTimer].active=false;S.activeTimer++;S.timers[S.activeTimer].active=true;S.timers[S.activeTimer].remaining=S.timers[S.activeTimer].duration;addLog('Next timer');renderAll()}}
+function resetTimer(i){S.timers[i].remaining=S.timers[i].duration;addLog(`Reset timer #${i+1}`);renderAll()}
+function startStopTimer(i){S.timers.forEach((t,j)=>t.active=(j===i));S.activeTimer=i;masterToggle()}
+function addTimer(){const id=S.timers.length+1;S.timers.push({id,name:`Timer ${id}`,duration:600,remaining:600,mode:'COUNTDOWN',active:false});addLog('Added timer');renderTimers()}
+function deleteTimer(i){if(S.timers.length<=1)return;S.timers.splice(i,1);if(S.activeTimer>=S.timers.length)S.activeTimer=S.timers.length-1;S.timers[S.activeTimer].active=true;addLog('Deleted timer');renderAll()}
+
+function flashTimers(){document.querySelector('.preview-box').classList.add('flashing');setTimeout(()=>document.querySelector('.preview-box').classList.remove('flashing'),2500);addLog('Flash triggered')}
+function flashMsg(){toast('Flash pesan!');addLog('Message flash')}
+function toggleBlackout(){S.blackout=!S.blackout;const pi=document.getElementById('previewInner');const bd=document.getElementById('blackDot');const bb=document.getElementById('blackoutBtn');pi.style.filter=S.blackout?'brightness(0)':'';bd.classList.toggle('on',S.blackout);bb.style.background=S.blackout?'var(--bg4)':'';addLog(S.blackout?'Blackout ON':'Blackout OFF')}
+function toggleOnAir(){S.onAir=!S.onAir;const b=document.getElementById('onAirBtn');b.classList.toggle('lit',S.onAir);addLog(S.onAir?'ON AIR ✦':'OFF AIR')}
+
+// ─── RENDER LIVE (fast) ───
+function ft(sec,tenth=false){const s=Math.abs(sec),sgn=sec<0?'-':'',m=Math.floor(s/60),ss=Math.floor(s%60);return `${sgn}${m}:${String(ss).padStart(2,'0')}${tenth?'.'+Math.floor((s%1)*10):''}`}
+function renderLive(){
+  const t=S.timers[S.activeTimer];if(!t)return;
+  const rem=t.remaining,dur=t.duration,pct=dur>0?rem/dur:0,cpct=Math.max(0,Math.min(1,pct));
+  // preview timer
+  const pte=document.getElementById('prevTimer');if(pte){pte.textContent=ft(rem);pte.className='preview-timer'+(rem<=0?' red':'')}
+  const ple=document.getElementById('prevLabel');if(ple)ple.textContent=t.name;
+  // preview bar
+  const pb=document.getElementById('prevBar');if(pb){pb.style.width=(cpct*100)+'%';pb.className='progress-fill'+(pct<=.025?' danger':pct<=.1?' warn':'')}
+  // live time
+  const lt=document.getElementById('liveTime');if(lt)lt.textContent=ft(rem,true);
+  const ld=document.getElementById('liveDot');if(ld)ld.classList.toggle('on',S.playing);
+  // scrubber
+  const sf=document.getElementById('sFill');if(sf){sf.style.width=(cpct*100)+'%';sf.className='s-fill'+(pct<=.025?' danger':pct<=.1?' warn':'')}
+  const sh=document.getElementById('sHead');if(sh)sh.style.left=((1-cpct)*100)+'%';
+  ['t0','t1','t2','t3'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=ft(dur*[1,.75,.5,.25][i])});
+  // master play
+  const mp=document.getElementById('masterPlay');if(mp){mp.className='btn play'+(S.playing?' on':'');mp.innerHTML=S.playing?pauseIcon():playIcon()}
+  // footer
+  const fl=document.getElementById('ftrLeft');if(fl)fl.textContent=ft(rem>0?0:rem);
+  const ftot=document.getElementById('ftrTotal');if(ftot)ftot.textContent='-'+ft(dur);
+  const fb=document.getElementById('ftrBar');if(fb)fb.style.width=(cpct*100)+'%';
+  const fk=document.getElementById('ftrKnob');if(fk)fk.style.left=((1-cpct)*100)+'%';
+  // cue
+  const ce=document.getElementById('cueEl');if(ce)ce.textContent=rem>0?new Date(Date.now()+rem*1000).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'--:--';
+  // nav btns
+  const bp=document.getElementById('btnPrev');if(bp)bp.disabled=S.activeTimer===0;
+  const bn=document.getElementById('btnNext');if(bn)bn.disabled=S.activeTimer>=S.timers.length-1;
+  // output links VP
+  const vp=document.getElementById('vpTimer');if(vp)vp.textContent=ft(rem);
+  // fullscreen
+  if(S.fsOpen){
+    const fst=document.getElementById('fsTimer');if(fst){fst.textContent=ft(rem);fst.className='fs-timer'+(rem<=0?' red':'')}
+    const fsb=document.getElementById('fsBar');if(fsb){fsb.style.width=(cpct*100)+'%';fsb.className='fs-progress-fill'+(pct<=.025?' danger':pct<=.1?' warn':'')}
+    const fsl=document.getElementById('fsLabel');if(fsl)fsl.textContent=t.name;
+    // update active message in FS
+    const activeMsg=S.messages.find(m=>m.showing);
+    const fsm=document.getElementById('fsMsg');if(fsm)fsm.textContent=activeMsg?activeMsg.text:'';
+  }
+  // olp overlay
+  const olpT=document.getElementById('olpTimer');if(olpT)olpT.textContent=ft(rem);
+  const olpTxt=document.getElementById('olpText');if(olpTxt){const am=S.messages.find(m=>m.showing);olpTxt.textContent=am?am.text:''}
+}
+function playIcon(){return`<svg width="12" height="12" viewBox="0 0 448 512"><path fill="currentColor" d="M424.4 214.7L72.4 6.6C43.8-10.3 0 6.1 0 47.9V464c0 37.5 40.7 60.1 72.4 41.3l352-208c31.4-18.5 31.5-64.1 0-82.6z"/></svg>`}
+function pauseIcon(){return`<svg width="12" height="12" viewBox="0 0 448 512"><path fill="currentColor" d="M144 479H48c-26.5 0-48-21.5-48-48V79c0-26.5 21.5-48 48-48h96c26.5 0 48 21.5 48 48v352c0 26.5-21.5 48-48 48zm304-48V79c0-26.5-21.5-48-48-48h-96c-26.5 0-48 21.5-48 48v352c0 26.5 21.5 48 48 48h96c26.5 0 48-21.5 48-48z"/></svg>`}
+
+// ─── RENDER TIMERS ───
+function renderTimers(){
+  const list=document.getElementById('timerList');list.innerHTML='';
+  S.timers.forEach((t,i)=>{
+    const isAct=i===S.activeTimer;
+    const el=document.createElement('div');
+    el.className='tcard'+(isAct?'':' idle');
+    el.innerHTML=`
+      <div class="tcard-n">${i+1}</div>
+      <div class="tcard-body">
+        <div class="tc tc-start">
+          <div class="tc-lbl">Start</div>
+          <button class="tc-val" onclick="toast('Set start time')">Add time</button>
+        </div>
+        <div class="tc tc-dur">
+          <div class="tc-lbl">Duration</div>
+          <button class="tc-val timer-rem" onclick="openTimerEdit(${i})">${ft(t.remaining)}</button>
+          <select class="tsel" onchange="S.timers[${i}].mode=this.value">
+            <option value="COUNTDOWN"${t.mode==='COUNTDOWN'?' selected':''}>Countdown</option>
+            <option value="COUNTUP"${t.mode==='COUNTUP'?' selected':''}>Count Up</option>
+            <option value="TOD"${t.mode==='TOD'?' selected':''}>Time of Day</option>
+            <option value="HIDDEN"${t.mode==='HIDDEN'?' selected':''}>Hidden</option>
+          </select>
+        </div>
+        <div class="tc tc-main">
+          <button style="background:none;border:none;color:#fff;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;text-align:left;padding:0" onclick="openTimerEdit(${i})">${t.name}</button>
+        </div>
+        <div class="tc-acts">
+          <button class="btn ico-sm"${isAct&&S.playing?' style="border-color:#6b9fd4"':''} onclick="resetTimer(${i})" title="Reset">
+            <svg width="11" height="12" viewBox="0 0 448 512"><path fill="currentColor" d="M64 468V44c0-6.6 5.4-12 12-12h48c6.6 0 12 5.4 12 12v176.4l195.5-181C352.1 22.3 384 36.6 384 64v384c0 27.4-31.9 41.7-52.5 24.6L136 292.7V468c0 6.6-5.4 12-12 12H76c-6.6 0-12-5.4-12-12z"/></svg>
+          </button>
+          <button class="btn ico-sm" onclick="openTimerEdit(${i})" title="Settings">⚙</button>
+          <button class="btn play${isAct&&S.playing?' on':''}" onclick="startStopTimer(${i})" style="width:36px;height:26px" title="${isAct&&S.playing?'Stop':'Start'}">
+            ${isAct&&S.playing?pauseIcon():playIcon()}
+          </button>
+          <button class="more-btn" onclick="deleteTimer(${i})" title="Delete">···</button>
+        </div>
+      </div>`;
+    list.appendChild(el);
+  });
+  const addW=document.createElement('div');addW.style.cssText='text-align:center;padding-top:4px';
+  addW.innerHTML=`<button class="btn dark sm" onclick="addTimer()" style="gap:5px">+ Add Timer</button>`;
+  list.appendChild(addW);
+}
+
+// ─── RENDER MESSAGES ───
+function renderMessages(){
+  const list=document.getElementById('msgList');list.innerHTML='';
+  S.messages.forEach((m,i)=>{
+    const el=document.createElement('div');el.className='mcard';
+    el.innerHTML=`
+      <div class="mcard-n">${i+1}</div>
+      <div class="mcard-body">
+        <textarea class="msg-ta" placeholder="Masukkan pesan..." rows="2" oninput="S.messages[${i}].text=this.value">${m.text}</textarea>
+        <div class="msg-row">
+          <div class="clr-btns">
+            <button class="clr-btn w${m.color==='white'?' act':''}" onclick="S.messages[${i}].color='white';renderMessages()" title="Putih">A</button>
+            <button class="clr-btn g${m.color==='green'?' act':''}" onclick="S.messages[${i}].color='green';renderMessages()" title="Hijau">A</button>
+            <button class="clr-btn r${m.color==='red'?' act':''}" onclick="S.messages[${i}].color='red';renderMessages()" title="Merah">A</button>
+            <button class="clr-btn${m.bold?' act':''}" onclick="S.messages[${i}].bold=!S.messages[${i}].bold;renderMessages()" title="Bold"><b>B</b></button>
+          </div>
+          <div class="show-grp">
+            <button class="btn dark sm" onclick="S.messages[${i}].showing=!S.messages[${i}].showing;renderMessages()" style="height:24px;padding:0 7px;gap:4px">
+              <div class="show-dot${m.showing?' on':''}"></div>${m.showing?'Hide':'Show'}
+            </button>
+            <button class="btn dark sm exp-btn" onclick="toast('Fullscreen message!')" style="height:24px;width:26px;padding:0">⤢</button>
+          </div>
+          <button class="btn ico-sm dark" onclick="S.messages.splice(${i},1);renderMessages()" title="Hapus" style="color:var(--text3)">✕</button>
+        </div>
+      </div>`;
+    list.appendChild(el);
+  });
+  const aw=document.createElement('div');aw.style.cssText='text-align:center;padding-top:4px';
+  aw.innerHTML=`<button class="btn dark sm" onclick="S.messages.push({id:Date.now(),text:'',color:'white',bold:false,showing:false});renderMessages()" style="gap:5px">+ Add Message</button>
+    <p style="text-align:center;font-size:11px;color:var(--text3);margin-top:6px"><button onclick="toast('Submit questions')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:11px;font-family:inherit">Submit questions link</button></p>`;
+  list.appendChild(aw);
+}
+
+function renderAll(){renderTimers();renderMessages();renderLive()}
+
+// ─── SCRUBBER ───
+function scrubClick(e){const r=e.currentTarget.getBoundingClientRect(),p=(e.clientX-r.left)/r.width,t=S.timers[S.activeTimer];t.remaining=t.duration*(1-p);renderLive()}
+
+// ─── TIMER EDIT ───
+function openTimerEdit(i){S.editingTimer=i;const t=S.timers[i];document.getElementById('teNameInput').value=t.name;document.getElementById('teDurInput').value=ft(t.duration);document.getElementById('teModeInput').value=t.mode;openModal('timerEditModal')}
+function saveTimerEdit(){const i=S.editingTimer,t=S.timers[i];t.name=document.getElementById('teNameInput').value||t.name;const p=document.getElementById('teDurInput').value.split(':');if(p.length===2){const nd=parseInt(p[0])*60+parseInt(p[1]);if(!isNaN(nd)&&nd>0){t.duration=nd;t.remaining=nd}}t.mode=document.getElementById('teModeInput').value;closeModal('timerEditModal');addLog(`Edited timer: ${t.name}`);renderAll()}
+
+// ─── ROOM ───
+function saveRoomName(){const v=document.getElementById('roomNameInput').value.trim();if(v){S.roomName=v;document.getElementById('roomNameBtn').textContent=v;addLog(`Room renamed: ${v}`)}closeModal('roomModal')}
+function saveRoom(){const l=document.getElementById('saveLabel');l.textContent='✓ Saved';addLog('Room saved');setTimeout(()=>l.textContent='Save',1800)}
+function exportRundown(){const rows=S.timers.map(t=>({Name:t.name,Duration:ft(t.duration),Mode:t.mode}));loadXLSX(()=>{const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Rundown');XLSX.writeFile(wb,'nextel-rundown.xlsx')});addLog('Rundown exported')}
+
+// ─── OUTPUT LINKS ───
+function openOutputLinks(){openModal('outputLinksModal');selectOutTab(2)}
+function selectOutTab(i){document.querySelectorAll('.out-tab').forEach((t,j)=>t.classList.toggle('act',j===i))}
+function copyUrl(){navigator.clipboard?.writeText(document.getElementById('outputUrl').textContent);toast('URL disalin!')}
+function segSelect(el,grp){el.closest('.seg-btns').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('act'));el.classList.add('act')}
+
+// ─── DISPLAY GRID ───
+function renderDisplayGrid(){
+  const g=document.getElementById('displayGrid');g.innerHTML='';
+  S.displays.forEach((d,i)=>{
+    const c=document.createElement('div');c.className='display-card';
+    c.innerHTML=`<div class="display-card-icon">${d.icon}</div>
+      <div class="display-card-name">${d.name}</div>
+      <div class="display-card-info">${d.info}</div>
+      <div class="display-card-toggle">
+        <span style="font-size:11px;color:${d.on?'var(--green)':'var(--text3)'}">${d.on?'ON':'OFF'}</span>
+        <div class="toggle-sw${d.on?' on':''}" onclick="toggleDisplay(${i})"></div>
+      </div>`;
+    g.appendChild(c);
+  });
+  // add virtual fullscreen option
+  const fc=document.createElement('div');fc.className='display-card';
+  fc.innerHTML=`<div class="display-card-icon">🎬</div>
+    <div class="display-card-name">Fullscreen (Tab Ini)</div>
+    <div class="display-card-info">Tampilkan di tab browser saat ini</div>
+    <div class="display-card-toggle">
+      <button class="btn accent sm" onclick="openFullscreen();closeModal('outputDisplayModal')">Buka Fullscreen</button>
+    </div>`;
+  g.appendChild(fc);
+}
+function toggleDisplay(i){
+  S.displays[i].on=!S.displays[i].on;
+  if(S.displays[i].on){toast(`${S.displays[i].name} ON — menampilkan output`);addLog(`Display ON: ${S.displays[i].name}`);openFullscreen()}
+  else{toast(`${S.displays[i].name} OFF`);addLog(`Display OFF: ${S.displays[i].name}`);closeFullscreen()}
+  renderDisplayGrid();
+}
+
+// ─── FULLSCREEN OUTPUT ───
+function openFullscreen(){
+  const fs=document.getElementById('fullscreenOutput');
+  fs.classList.add('open');S.fsOpen=true;
+  // sync media
+  if(S.mediaApplied&&S.mediaType==='video'&&S.mediaStream){
+    const fv=document.getElementById('fsVideo');fv.srcObject=S.mediaStream;fv.style.display='block'
+  }else if(S.mediaApplied&&S.mediaType==='file-video'){
+    const fv=document.getElementById('fsVideo'),pv=document.getElementById('olpVideo');fv.src=pv.src;fv.style.display='block'
+  }else if(S.mediaApplied&&S.mediaType==='file-image'){
+    const fi=document.getElementById('fsImage'),pi=document.getElementById('olpImage');fi.src=pi.src;fi.style.display='block'
+  }
+  renderLive();addLog('Fullscreen opened');
+}
+function closeFullscreen(){
+  document.getElementById('fullscreenOutput').classList.remove('open');
+  S.fsOpen=false;S.displays.forEach(d=>d.on=false);renderDisplayGrid();addLog('Fullscreen closed');
+}
+
+// ─── MEDIA ───
+function openMediaModal(){renderDisplayGrid();openModal('mediaModal')}
+let activeMediSrc=null;
+async function selectMediaSrc(src,btn){
+  document.querySelectorAll('.msrc-tab').forEach(b=>b.classList.remove('act'));btn.classList.add('act');
+  const status=document.getElementById('mediaStatusEl');
+  try{
+    let stream=null;
+    if(src==='hdmi'||src==='camera'){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});S.mediaType='video';S.mediaStream=stream}
+    else if(src==='screen'){stream=await navigator.mediaDevices.getDisplayMedia({video:true});S.mediaType='video';S.mediaStream=stream}
+    const mv=document.getElementById('mediaVideoEl');mv.srcObject=stream;mv.style.display='block';
+    document.getElementById('mediaImageEl').style.display='none';
+    document.getElementById('mediaPlaceholder').style.display='none';
+    status.textContent=src==='hdmi'?'HDMI Capture aktif':src==='camera'?'Kamera aktif':'Screen share aktif';
+    addLog(`Media source: ${src}`);
+  }catch(e){status.textContent='Tidak dapat mengakses perangkat: '+e.message;toast('Akses media ditolak. Izinkan kamera/layar di browser.')}
+}
+function loadMediaFile(e){
+  const file=e.target.files[0];if(!file)return;
+  const url=URL.createObjectURL(file);
+  const status=document.getElementById('mediaStatusEl');
+  if(file.type.startsWith('video/')){
+    S.mediaType='file-video';
+    const mv=document.getElementById('mediaVideoEl');mv.src=url;mv.srcObject=null;mv.style.display='block';
+    document.getElementById('mediaImageEl').style.display='none';
+    document.getElementById('mediaPlaceholder').style.display='none';
+    const ov=document.getElementById('olpVideo');ov.src=url;ov.style.display='block';
+    document.getElementById('olpImage').style.display='none';
+    status.textContent=`Video: ${file.name}`;
+  }else if(file.type.startsWith('image/')){
+    S.mediaType='file-image';
+    const mi=document.getElementById('mediaImageEl');mi.src=url;mi.style.display='block';
+    document.getElementById('mediaVideoEl').style.display='none';
+    document.getElementById('mediaPlaceholder').style.display='none';
+    const oi=document.getElementById('olpImage');oi.src=url;oi.style.display='block';
+    document.getElementById('olpVideo').style.display='none';
+    status.textContent=`Gambar: ${file.name}`;
+  }
+  addLog(`Media file loaded: ${file.name}`);
+}
+function applyMediaToOutput(){
+  S.mediaApplied=true;
+  document.getElementById('olpOverlay').style.display='flex';
+  document.getElementById('olpPlaceholder').style.display='none';
+  toast('Media diterapkan ke output!');addLog('Media applied to output');
+}
+function clearMedia(){
+  S.mediaApplied=false;S.mediaStream=null;S.mediaType=null;
+  document.getElementById('mediaVideoEl').style.display='none';
+  document.getElementById('mediaVideoEl').srcObject=null;
+  document.getElementById('mediaImageEl').style.display='none';
+  document.getElementById('mediaPlaceholder').style.display='block';
+  document.getElementById('olpOverlay').style.display='none';
+  document.getElementById('olpPlaceholder').style.display='block';
+  document.getElementById('olpVideo').style.display='none';
+  document.getElementById('olpImage').style.display='none';
+  document.getElementById('mediaFileInput').value='';
+  document.getElementById('mediaStatusEl').textContent='Tidak ada sumber aktif';
+  document.querySelectorAll('.msrc-tab').forEach(b=>b.classList.remove('act'));
+  // clear preview video
+  const pv=document.getElementById('previewVideo');pv.style.display='none';pv.srcObject=null;
+  const pi=document.getElementById('previewImage');pi.style.display='none';
+  addLog('Media cleared');toast('Media dihapus');
+}
+
+// ─── IMPORT RUNDOWN ───
+let importRows=[];let importHeaders=[];
+function handleFileDrop(e){e.preventDefault();document.getElementById('dropZone').classList.remove('drag');const files=e.dataTransfer.files;if(files.length)processImportFile(files[0])}
+function handleImportFile(e){if(e.target.files.length)processImportFile(e.target.files[0])}
+function processImportFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  document.getElementById('importFileName').textContent=file.name;
+  document.getElementById('importFileInfo').textContent=`(${(file.size/1024).toFixed(1)} KB · .${ext})`;
+  document.getElementById('importPreview').style.display='block';
+  document.getElementById('applyImportBtn').disabled=false;
+  document.getElementById('imgPreviewWrap').style.display='none';
+  addLog(`Import file: ${file.name}`);
+
+  if(ext==='csv'){readCSV(file)}
+  else if(ext==='xlsx'||ext==='xls'){
+    loadXLSX(()=>readXLSX(file));
+  }else if(ext==='jpg'||ext==='jpeg'||ext==='png'){
+    // Show image preview, simulate OCR data
+    const url=URL.createObjectURL(file);
+    document.getElementById('imgPreviewEl').src=url;
+    document.getElementById('imgPreviewWrap').style.display='block';
+    document.getElementById('mappingSection').style.display='none';
+    document.getElementById('importTable').style.display='none';
+    importRows=[{name:'Pembukaan (dari gambar)',duration:'5:00',mode:'COUNTDOWN'},{name:'Presentasi Utama',duration:'30:00',mode:'COUNTDOWN'},{name:'Q&A',duration:'15:00',mode:'COUNTDOWN'}];
+    toast('Gambar dideteksi — menggunakan data contoh. Untuk akurasi, gunakan file Excel/CSV.');
+  }else if(ext==='pdf'){
+    document.getElementById('mappingSection').style.display='none';
+    document.getElementById('importTable').style.display='none';
+    importRows=[{name:'Sesi 1 (dari PDF)',duration:'10:00',mode:'COUNTDOWN'},{name:'Sesi 2',duration:'20:00',mode:'COUNTDOWN'},{name:'Penutupan',duration:'5:00',mode:'COUNTDOWN'}];
+    toast('PDF terdeteksi — menggunakan data contoh. Untuk hasil terbaik, gunakan Excel/CSV.');
+  }
+}
+function readCSV(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    if(!lines.length)return;
+    importHeaders=lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+    importRows=lines.slice(1).map(l=>{const cells=l.split(',').map(c=>c.trim().replace(/"/g,''));const obj={};importHeaders.forEach((h,i)=>obj[h]=cells[i]||'');return obj});
+    renderImportTable();
+  };reader.readAsText(file);
+}
+function readXLSX(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const data=XLSX.utils.sheet_to_json(ws,{header:1});
+    if(!data.length)return;
+    importHeaders=data[0].map(String);
+    importRows=data.slice(1).map(row=>{const obj={};importHeaders.forEach((h,i)=>obj[h]=row[i]!==undefined?String(row[i]):'');return obj});
+    renderImportTable();
+  };reader.readAsArrayBuffer(file);
+}
+function renderImportTable(){
+  const mg=document.getElementById('mappingGrid');mg.innerHTML='';
+  const fields=[['name','Nama Sesi'],['duration','Durasi'],['start','Waktu Mulai'],['notes','Catatan']];
+  fields.forEach(([key,label])=>{
+    const div=document.createElement('div');div.innerHTML=`
+      <div style="font-size:10px;color:var(--text3);margin-bottom:4px">${label}</div>
+      <select style="width:100%" onchange="S.importColMap['${key}']=this.value">
+        <option value="-1">— Pilih kolom —</option>
+        ${importHeaders.map((h,i)=>`<option value="${i}"${h.toLowerCase().includes(key.substring(0,3))?` selected`:''} >${h}</option>`).join('')}
+      </select>`;
+    mg.appendChild(div);
+  });
+  document.getElementById('mappingSection').style.display='block';
+  const thead=document.getElementById('importThead'),tbody=document.getElementById('importTbody');
+  thead.innerHTML=`<tr>${importHeaders.map(h=>`<th>${h}</th>`).join('')}</tr>`;
+  tbody.innerHTML=importRows.slice(0,10).map(r=>`<tr>${importHeaders.map(h=>`<td>${r[h]||''}</td>`).join('')}</tr>`).join('');
+  document.getElementById('importTable').style.display='table';
+}
+function applyImport(){
+  // Build timers from import
+  const newTimers=[];
+  if(importRows.length){
+    importRows.forEach((row,i)=>{
+      const nameKey=importHeaders[S.importColMap.name]||importHeaders[0];
+      const durKey=importHeaders[S.importColMap.duration]||importHeaders[1];
+      const name=row[nameKey]||`Timer ${i+1}`;
+      let durStr=row[durKey]||'10:00';
+      // parse duration: could be mm:ss, hh:mm:ss, or plain minutes
+      let dur=600;
+      if(durStr.includes(':')){const p=durStr.split(':');if(p.length===2)dur=parseInt(p[0])*60+parseInt(p[1]||0);else if(p.length===3)dur=parseInt(p[0])*3600+parseInt(p[1])*60+parseInt(p[2]||0)}
+      else if(!isNaN(parseFloat(durStr)))dur=parseFloat(durStr)*60;
+      if(isNaN(dur)||dur<=0)dur=600;
+      newTimers.push({id:i+1,name:name.substring(0,50),duration:dur,remaining:dur,mode:'COUNTDOWN',active:i===0});
+    });
+  }else if(importRows.length===0&&importRows.name){
+    // single object case
+    importRows.forEach((r,i)=>newTimers.push({id:i+1,name:r.name||`Timer ${i+1}`,duration:600,remaining:600,mode:'COUNTDOWN',active:i===0}));
+  }
+  if(newTimers.length){
+    S.timers=newTimers.length?newTimers:[...S.timers];
+    S.activeTimer=0;
+    if(S.playing){S.playing=false;clearInterval(ticker)}
+    addLog(`Imported ${newTimers.length} timers from file`);
+    toast(`✓ ${newTimers.length} timer diimport!`);
+  }else{
+    // image/pdf case
+    const fallback=[{name:'Pembukaan',duration:300},{name:'Presentasi Utama',duration:1800},{name:'Q&A',duration:900},{name:'Penutupan',duration:300}];
+    S.timers=fallback.map((t,i)=>({id:i+1,...t,remaining:t.duration,mode:'COUNTDOWN',active:i===0}));
+    S.activeTimer=0;addLog('Imported from image/PDF (sample data)');toast('✓ Rundown diimport (data contoh)!');
+  }
+  closeModal('importModal');clearImport();renderAll();
+}
+function clearImport(){importRows=[];importHeaders=[];S.importColMap={name:-1,duration:-1,start:-1,notes:-1};document.getElementById('importPreview').style.display='none';document.getElementById('importFile').value='';document.getElementById('applyImportBtn').disabled=true}
+
+// ─── LOGS ───
+function addLog(msg){
+  const now=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const type=msg.toLowerCase().includes('err')?'err':msg.toLowerCase().includes('warn')?'warn':msg.toLowerCase().includes('off')||msg.toLowerCase().includes('stop')?'':'ok';
+  S.logs.unshift({time:now,msg,type});if(S.logs.length>100)S.logs.pop();
+  const ll=document.getElementById('logList');if(ll){
+    ll.innerHTML=S.logs.slice(0,40).map(l=>`<div class="log-entry"><span class="log-time">${l.time}</span><span class="log-msg ${l.type}">${l.msg}</span></div>`).join('');
+  }
+}
+function clearLogs(){S.logs=[];const ll=document.getElementById('logList');if(ll)ll.innerHTML=''}
+
+// ─── MODALS & DROPDOWNS ───
+function openModal(id){document.getElementById(id).classList.add('open');if(id==='outputDisplayModal')renderDisplayGrid();if(id==='logsModal')addLog('Opened logs')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function toggleDrop(id,btnId){const d=document.getElementById(id);const vis=d.style.display==='none'||!d.style.display;d.style.display=vis?'block':'none';if(vis)setTimeout(()=>document.addEventListener('click',function h(e){if(!d.contains(e.target)&&e.target.id!==btnId){d.style.display='none';document.removeEventListener('click',h)}},true),0)}
+function closeDrop(id){document.getElementById(id).style.display='none'}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
+
+// ─── TOAST ───
+let toastT=null;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2600)}
+
+// ─── CLOCK ───
+function updateClock(){const el=document.getElementById('clockEl');if(el)el.textContent=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
+
+// ─── KEYBOARD ───
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();masterToggle()}
+  if(e.code==='ArrowRight')nextTimer();
+  if(e.code==='ArrowLeft')prevTimer();
+  if(e.code==='ArrowUp'){e.preventDefault();addTime(1)}
+  if(e.code==='ArrowDown'){e.preventDefault();addTime(-1)}
+  if(e.key==='f'||e.key==='F'){S.fsOpen?closeFullscreen():openFullscreen()}
+  if(e.key==='b'||e.key==='B')toggleBlackout();
+  if(e.key==='w'||e.key==='W')flashTimers();
+  if(e.key==='r'||e.key==='R')resetTimer(S.activeTimer);
+  if(e.code==='Escape'){closeFullscreen();document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'))}
+});
+
+// ─── INIT ───
+// Read URL params
+(function(){
+  const p = new URLSearchParams(window.location.search);
+  const rname = p.get('name');
+  if(rname){
+    const decoded = decodeURIComponent(rname);
+    S.roomName = decoded;
+    document.getElementById('roomNameBtn').textContent = decoded;
+  }
+  const code = p.get('room');
+  if(code) document.title = 'Controller — ' + (rname?decodeURIComponent(rname):code) + ' | NEXTEL MULTIMEDIA';
+})();
+renderAll();
+renderDisplayGrid();
+updateClock();setInterval(updateClock,1000);
+addLog('NEXTEL MULTIMEDIA started');
+addLog('Room initialized');
+addLog('3 timers loaded');
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viewer — NEXTEL MULTIMEDIA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0e;--text:#f0f0f5;--text2:#a0a0b8;--text3:#60607a;
+  --accent:#4f7cff;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+
+/* ── lobby ── */
+#lobby{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;z-index:10}
+#lobby::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(79,124,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(79,124,255,.04) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+.lobby-inner{text-align:center;max-width:460px;padding:24px;position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;justify-content:center;margin-bottom:36px}
+.logo-mark{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#fff}
+h1{font-size:28px;font-weight:800;margin-bottom:10px}
+.sub{font-size:14px;color:var(--text2);margin-bottom:36px;line-height:1.6}
+.code-box{background:#141418;border:1px solid #2e2e38;border-radius:12px;padding:28px;margin-bottom:24px}
+.code-box p{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.code-display{font-family:'Courier New',monospace;font-size:36px;font-weight:900;letter-spacing:.2em;color:var(--cyan);background:#0c1215;border:1px solid rgba(34,211,238,.2);border-radius:8px;padding:14px 20px;margin-bottom:0}
+.status-row{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:28px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.5s infinite}
+.dot.ok{background:var(--green)}
+.dot.err{background:var(--red);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.enter-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:14px 32px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+.enter-btn:hover{background:#3b67e8}
+.back-link{margin-top:16px;display:block;font-size:12px;color:var(--text3);text-decoration:none}
+.back-link:hover{color:var(--text2)}
+.input-code-form{margin-bottom:0}
+.code-input{background:#1e1e24;border:1px solid #44445a;color:var(--text);border-radius:8px;font-family:'Courier New',monospace;font-size:20px;font-weight:700;letter-spacing:.12em;padding:12px 16px;width:100%;margin-bottom:12px;transition:border-color .15s;text-align:center;text-transform:uppercase}
+.code-input:focus{outline:none;border-color:var(--cyan)}
+.code-input::placeholder{color:var(--text3);font-size:14px;letter-spacing:.04em;font-weight:400}
+
+/* ── fullscreen viewer ── */
+#viewer{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+#viewer.active{display:flex}
+.viewer-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.viewer-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none}
+.viewer-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px}
+.viewer-label{font-size:2vw;color:rgba(255,255,255,.65);font-weight:600;letter-spacing:.06em;margin-bottom:1vw;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.viewer-timer{font-family:'Courier New',monospace;font-size:18vw;font-weight:900;color:#fff;line-height:1;letter-spacing:-.04em;text-shadow:0 4px 30px rgba(0,0,0,.9);transition:color .3s}
+.viewer-timer.red{color:var(--red)}
+.viewer-msg{font-size:4vw;color:#62baf3;font-weight:600;margin-top:2vw;text-shadow:0 2px 10px rgba(0,0,0,.8);text-align:center;max-width:80vw}
+.viewer-progress{position:absolute;bottom:0;left:0;right:0;height:8px;z-index:3}
+.viewer-progress-fill{height:100%;background:var(--green);transition:width .5s linear}
+.viewer-progress-fill.warn{background:var(--amber)}
+.viewer-progress-fill.danger{background:var(--red)}
+.viewer-logo{position:absolute;top:20px;left:24px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:rgba(255,255,255,.5);z-index:4}
+.viewer-logo .n{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:5px;display:grid;place-items:center;font-size:11px;color:#fff;font-weight:900}
+.viewer-code{position:absolute;top:20px;right:24px;font-family:monospace;font-size:12px;color:rgba(255,255,255,.3);z-index:4;letter-spacing:.1em}
+.viewer-exit{position:absolute;bottom:20px;right:24px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;font-family:inherit;z-index:4}
+.viewer-exit:hover{color:#fff;background:rgba(0,0,0,.6)}
+.blackout{background:#000!important}
+.blackout .viewer-overlay,.blackout .viewer-logo,.blackout .viewer-code,.blackout .viewer-progress{opacity:0}
+</style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div id="lobby">
+  <div class="lobby-inner">
+    <div class="logo">
+      <div class="logo-mark">N</div>
+      NEXTEL MULTIMEDIA
+    </div>
+
+    <h1>Viewer Room</h1>
+    <p class="sub">Masukkan kode room untuk melihat timer secara live.<br>Tidak perlu login.</p>
+
+    <div class="code-box" id="codeBoxDisplay" style="display:none">
+      <p>Kode Room</p>
+      <div class="code-display" id="codeDisplayEl"></div>
+    </div>
+
+    <div class="input-code-form" id="codeForm">
+      <input class="code-input" id="codeInput" placeholder="Masukkan kode room…" maxlength="10" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')connectCode()">
+      <button class="enter-btn" onclick="connectCode()" style="width:100%;margin-top:0">Sambungkan →</button>
+    </div>
+
+    <div class="status-row" id="statusRow" style="display:none">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Menyambungkan…</span>
+    </div>
+
+    <button class="enter-btn" id="viewBtn" onclick="enterViewer()" style="display:none">▶ Tampilkan Fullscreen</button>
+
+    <a href="index.html" class="back-link">← Kembali ke halaman utama</a>
+  </div>
+</div>
+
+<!-- FULLSCREEN VIEWER -->
+<div id="viewer">
+  <video class="viewer-bg-video" id="bgVideo" autoplay muted loop playsinline style="display:none"></video>
+  <img class="viewer-bg-img" id="bgImg">
+  <div class="viewer-logo"><div class="n">N</div> NEXTEL MULTIMEDIA</div>
+  <div class="viewer-code" id="viewerCodeLabel"></div>
+  <div class="viewer-overlay">
+    <div class="viewer-label" id="vLabel">Menunggu…</div>
+    <div class="viewer-timer" id="vTimer">--:--</div>
+    <div class="viewer-msg" id="vMsg"></div>
+  </div>
+  <div class="viewer-progress"><div class="viewer-progress-fill" id="vBar" style="width:100%"></div></div>
+  <button class="viewer-exit" onclick="exitViewer()">✕ Keluar (Esc)</button>
+</div>
+
+<script>
+// ─── Check URL for code ───
+const urlParams = new URLSearchParams(window.location.search);
+const urlCode = urlParams.get('code');
+if(urlCode){
+  document.getElementById('codeInput').value = urlCode.toUpperCase();
+  connectCode(urlCode);
+}
+
+let roomCode = '';
+let simInterval = null;
+
+// Simulated timer state (in production this would be a WebSocket connection)
+let timerState = {
+  name: 'Timer 1',
+  remaining: 600,
+  duration: 600,
+  playing: false,
+  message: '',
+  blackout: false,
+};
+
+function connectCode(code){
+  const inp = document.getElementById('codeInput');
+  roomCode = (code || inp.value).trim().toUpperCase();
+  if(!roomCode){ inp.focus(); return; }
+
+  // Hide form, show status
+  document.getElementById('codeForm').style.display='none';
+  document.getElementById('codeBoxDisplay').style.display='block';
+  document.getElementById('codeDisplayEl').textContent = roomCode;
+  document.getElementById('statusRow').style.display='flex';
+  document.getElementById('statusText').textContent='Menyambungkan…';
+  document.getElementById('statusDot').className='dot';
+
+  // Simulate connecting (demo: always succeeds after 1s)
+  setTimeout(()=>{
+    document.getElementById('statusDot').className='dot ok';
+    document.getElementById('statusText').textContent='Terhubung ke room '+roomCode;
+    document.getElementById('viewBtn').style.display='inline-flex';
+    document.getElementById('viewerCodeLabel').textContent=roomCode;
+
+    // Start simulated timer
+    startSimulation();
+  }, 1000);
+}
+
+function startSimulation(){
+  timerState = {name:'Timer 1',remaining:600,duration:600,playing:true,message:'',blackout:false};
+  if(simInterval) clearInterval(simInterval);
+  simInterval = setInterval(()=>{
+    if(timerState.playing && timerState.remaining > 0){
+      timerState.remaining = Math.max(0, timerState.remaining - 0.1);
+      updateViewerDisplay();
+    }
+  }, 100);
+}
+
+function ft(sec){
+  const s=Math.abs(sec), sgn=sec<0?'-':'', m=Math.floor(s/60), ss=Math.floor(s%60);
+  return `${sgn}${m}:${String(ss).padStart(2,'0')}`;
+}
+
+function updateViewerDisplay(){
+  const t = timerState;
+  const pct = t.duration>0 ? t.remaining/t.duration : 0;
+  document.getElementById('vLabel').textContent = t.name;
+  const vt = document.getElementById('vTimer');
+  vt.textContent = ft(t.remaining);
+  vt.className = 'viewer-timer' + (t.remaining<=0?' red':'');
+  document.getElementById('vMsg').textContent = t.message;
+  const bar = document.getElementById('vBar');
+  bar.style.width = (pct*100)+'%';
+  bar.className = 'viewer-progress-fill' + (pct<=.025?' danger':pct<=.1?' warn':'');
+  const v = document.getElementById('viewer');
+  if(t.blackout) v.classList.add('blackout');
+  else v.classList.remove('blackout');
+}
+
+function enterViewer(){
+  document.getElementById('viewer').classList.add('active');
+  updateViewerDisplay();
+  // Try to go fullscreen
+  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch(e){}
+}
+
+function exitViewer(){
+  document.getElementById('viewer').classList.remove('active');
+  try { document.exitFullscreen && document.exitFullscreen(); } catch(e){}
+}
+
+document.addEventListener('keydown', e=>{
+  if(e.code==='Escape') exitViewer();
+  if(e.code==='Space'&&document.getElementById('viewer').classList.contains('active')){
+    e.preventDefault();
+    timerState.playing=!timerState.playing;
+  }
+});
+
+// Click viewer to toggle play (demo)
+document.getElementById('viewer').addEventListener('click', e=>{
+  if(e.target===document.getElementById('viewer')||e.target.classList.contains('viewer-overlay')){
+    timerState.playing=!timerState.playing;
+  }
+});
+</script>
+</body>
+</html>
